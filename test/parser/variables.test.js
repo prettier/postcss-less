@@ -6,10 +6,10 @@ import { parse } from '../../lib/index.js';
 import { nodeToString } from '../helpers/node-to-string.js';
 
 test('preserves at-rules with inline comments before a colon', (t) => {
-  for (const [less, params] of [
-    ['@foo // comment\n: red;', '// comment\n: red'],
-    ['@foo // first\n // second\n: red;', '// first\n // second\n: red'],
-    ["@foo // it's; { not closed\n: red;", "// it's; { not closed\n: red"],
+  for (const [less, afterName] of [
+    ['@foo // comment\n: red;', ' // comment\n'],
+    ['@foo // first\n // second\n: red;', ' // first\n // second\n'],
+    ["@foo // it's; { not closed\n: red;", " // it's; { not closed\n"],
   ]) {
     const root = parse(less);
     const node = root.first;
@@ -18,25 +18,45 @@ test('preserves at-rules with inline comments before a colon', (t) => {
     t.is(node.name, 'foo');
     t.is(node.variable, undefined);
     t.is(node.value, undefined);
-    t.is(node.params, params);
-    t.deepEqual(node.raws, { before: '', between: '', afterName: ' ' });
+    t.is(node.params, ': red');
+    t.deepEqual(node.raws, { before: '', between: '', afterName });
     t.is(nodeToString(root), less);
   }
 });
 
-test('preserves at-rule inline comments in params and raws', (t) => {
-  for (const [less, params, between] of [
-    ['@media // comment\n screen {}', '// comment\n screen', ' '],
-    ['@media screen // comment\n{}', 'screen // comment', '\n'],
-    ['@media screen, // comment\n print {}', 'screen, // comment\n print', ' '],
+test('stores at-rule inline comments in raws and removes them from params', (t) => {
+  for (const [less, params, raws] of [
+    [
+      '@media // comment\n screen {}',
+      'screen',
+      { before: '', between: ' ', afterName: ' // comment\n ', after: '' },
+    ],
+    [
+      '@media screen // comment\n{}',
+      'screen',
+      { before: '', between: ' // comment\n', afterName: ' ', after: '' },
+    ],
+    [
+      '@media screen, // comment\n print {}',
+      'screen, \n print',
+      {
+        before: '',
+        between: ' ',
+        afterName: ' ',
+        params: {
+          value: 'screen, \n print',
+          raw: 'screen, /* comment*/\n print',
+          less: 'screen, // comment\n print',
+        },
+        after: '',
+      },
+    ],
   ]) {
     const root = parse(less);
     const node = root.first;
 
     t.is(node.params, params);
-    t.is(node.raws.afterName, ' ');
-    t.is(node.raws.between, between);
-    t.is(node.raws.params, undefined);
+    t.deepEqual(node.raws, raws);
     t.is(nodeToString(root), less);
   }
 });
