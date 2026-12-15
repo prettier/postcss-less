@@ -341,7 +341,15 @@ test('should remove comments in selector', (t) => {
     const code = `${selector} {}`;
     const root = parse(code);
     t.is(root.first.selector, selectorWithoutComment);
-    t.is(root.first.raws.selector.raw, selector);
+    t.deepEqual(root.first.raws.selector, {
+      value: selectorWithoutComment,
+      raw: outdent`
+        a,
+        /* comment*/
+        b
+      `,
+      less: selector,
+    });
     t.is(nodeToString(root), code);
   }
 
@@ -379,16 +387,54 @@ test('should remove comments in selector', (t) => {
         .c
       `,
     );
-    t.is(
-      root.last.raws.selector.raw,
-      outdent`
+    t.deepEqual(root.last.raws.selector, {
+      value: outdent`
+        .a, .b,
+
+        .c
+      `,
+      raw: outdent`
+        .a, .b,
+        /* comment2*/
+        .c
+      `,
+      less: outdent`
         .a, .b,
         // comment2
         .c
       `,
-    );
+    });
     t.is(nodeToString(root), code);
   }
+});
+
+test('writes inline comments in values as block comments in raws and respects edits', (t) => {
+  const code = 'a { color: red // comment\n blue; }';
+  const root = parse(code);
+  const declaration = root.first.first;
+
+  t.is(declaration.value, 'red \n blue');
+  t.deepEqual(declaration.raws.value, {
+    value: 'red \n blue',
+    raw: 'red /* comment*/\n blue',
+    less: 'red // comment\n blue',
+  });
+  t.is(nodeToString(root), code);
+
+  declaration.value = 'green';
+  t.is(nodeToString(root), 'a { color: green; }');
+});
+
+test('escapes `*/` and `/*` in inline comments in raws', (t) => {
+  const code = 'a, // */ comment /*\nb {}';
+  const root = parse(code);
+
+  t.deepEqual(root.first.raws.selector, {
+    value: 'a, \nb',
+    raw: 'a, /* *//* comment *//**/\nb',
+    less: 'a, // */ comment /*\nb',
+  });
+  t.is(nodeToString(root), code);
 });
 
 test('comments should have correct location', (t) => {
