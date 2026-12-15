@@ -45,7 +45,7 @@
     "cspell": "10.5.2",
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",
-    "eslint-plugin-unicorn": "80.0.0",
+    "eslint-plugin-unicorn": "81.0.2",
     "globals": "17.14.0",
     "is-absolute-url": "5.0.0",
     "less": "4.9.1",
