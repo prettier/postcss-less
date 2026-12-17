@@ -1,4 +1,4 @@
-## Contributing in @rollup-cabal
+## Contributing
 
 We 💛 contributions! The rules for contributing to this project are few:
 
